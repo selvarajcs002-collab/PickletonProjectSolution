@@ -9,5 +9,6 @@ namespace PickleonProjectSolution.Busineesslayer
     {
         Task<SingleUploadResponse> UploadSingleAsync(IFormFile file, string fileType, int userId);
         Task<MultipleUploadResponse> UploadMultipleAsync(List<IFormFile> files, string mediaType, int userId);
+
     }
 }
