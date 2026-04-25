@@ -1,11 +1,9 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using Dapper;
 using PickleonProjectSolution.Post.Models;
-using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Threading.Tasks;
-
+using PickleonProjectSolution.Constants;
 using PickleonProjectSolution.Utility;
 
 namespace PickleonProjectSolution.Post.Repository
@@ -19,99 +17,99 @@ namespace PickleonProjectSolution.Post.Repository
             _connectionString = configuration.GetConnectionString("DefaultConnection") ?? string.Empty;
         }
 
-        public async Task<(int? PostId, string Message)> ManagePostAsync(PostRequest request, string mode)
+        private IDbConnection CreateConnection() => new SqlConnection(_connectionString);
+
+        public async Task<(int? PostId, string Message)> CreatePostAsync(StandardPostCreateRequest request)
         {
-            using (var conn = new SqlConnection(_connectionString))
+            var parameters = new DynamicParameters();
+            parameters.Add("@Mode", "INSERT");
+            parameters.Add("@UserId", request.UserId);
+            parameters.Add("@Caption", request.Caption);
+            parameters.Add("@ImageUrl", request.MediaUrl);
+            parameters.Add("@Visibility", request.Visibility);
+            parameters.Add("@OutPostId", dbType: DbType.Int32, direction: ParameterDirection.Output);
+            parameters.Add("@Message", dbType: DbType.String, size: 500, direction: ParameterDirection.Output);
+
+            using (var conn = CreateConnection())
             {
-                using (var cmd = new SqlCommand("sp_manage_posts", conn))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                await conn.ExecuteAsync(StoredProcedures.ManagePosts, parameters, commandType: CommandType.StoredProcedure);
+                return (parameters.Get<int?>("@OutPostId"), parameters.Get<string>("@Message"));
+            }
+        }
 
-                    cmd.Parameters.AddWithValue("@Mode", mode);
-                    cmd.Parameters.AddWithValue("@PostId", (object?)request.PostId ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@UserId", (object?)request.UserId ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Caption", (object?)request.Caption ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@ImageUrl", (object?)request.ImageUrl ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Visibility", (object?)request.Visibility ?? "Public");
+        public async Task<(int? PostId, string Message)> CreateQuestionAsync(QuestionCreateRequest request)
+        {
+            var parameters = new DynamicParameters();
+            parameters.Add("@Mode", "QUESTION");
+            parameters.Add("@UserId", request.UserId);
+            parameters.Add("@Caption", request.Question);
+            parameters.Add("@Visibility", request.Visibility);
+            parameters.Add("@OutPostId", dbType: DbType.Int32, direction: ParameterDirection.Output);
+            parameters.Add("@Message", dbType: DbType.String, size: 500, direction: ParameterDirection.Output);
 
-                    var outPostIdParam = new SqlParameter("@OutPostId", SqlDbType.Int) { Direction = ParameterDirection.Output };
-                    var messageParam = new SqlParameter("@Message", SqlDbType.NVarChar, 500) { Direction = ParameterDirection.Output };
+            using (var conn = CreateConnection())
+            {
+                await conn.ExecuteAsync(StoredProcedures.ManagePosts, parameters, commandType: CommandType.StoredProcedure);
+                return (parameters.Get<int?>("@OutPostId"), parameters.Get<string>("@Message"));
+            }
+        }
 
-                    cmd.Parameters.Add(outPostIdParam);
-                    cmd.Parameters.Add(messageParam);
+        public async Task<(int? PostId, string Message)> CreateAppreciationAsync(AppreciationCreateRequest request)
+        {
+            var parameters = new DynamicParameters();
+            parameters.Add("@Mode", "APPRECIATION");
+            parameters.Add("@UserId", request.UserId);
+            parameters.Add("@Caption", request.Message);
+            parameters.Add("@ImageUrl", request.RecipientProfile); // Using ImageUrl for profile handle for now
+            parameters.Add("@Visibility", request.Visibility);
+            parameters.Add("@OutPostId", dbType: DbType.Int32, direction: ParameterDirection.Output);
+            parameters.Add("@Message", dbType: DbType.String, size: 500, direction: ParameterDirection.Output);
 
-                    await conn.OpenAsync();
-                    await cmd.ExecuteNonQueryAsync();
-
-                    int? postId = outPostIdParam.Value != DBNull.Value ? (int?)outPostIdParam.Value : null;
-                    string message = messageParam.Value?.ToString() ?? string.Empty;
-
-                    return (postId, message);
-                }
+            using (var conn = CreateConnection())
+            {
+                await conn.ExecuteAsync(StoredProcedures.ManagePosts, parameters, commandType: CommandType.StoredProcedure);
+                return (parameters.Get<int?>("@OutPostId"), parameters.Get<string>("@Message"));
             }
         }
 
         public async Task<List<PostDto>> GetPostsAsync(int? postId, int? userId)
         {
-            var posts = new List<PostDto>();
+            var parameters = new DynamicParameters();
+            parameters.Add("@Mode", "GET");
+            parameters.Add("@PostId", postId);
+            parameters.Add("@UserId", userId);
+            parameters.Add("@OutPostId", dbType: DbType.Int32, direction: ParameterDirection.Output);
+            parameters.Add("@Message", dbType: DbType.String, size: 500, direction: ParameterDirection.Output);
 
-            using (var conn = new SqlConnection(_connectionString))
+            using (var conn = CreateConnection())
             {
-                using (var cmd = new SqlCommand("sp_manage_posts", conn))
+                var result = await conn.QueryAsync<dynamic>(StoredProcedures.ManagePosts, parameters, commandType: CommandType.StoredProcedure);
+                
+                var posts = new List<PostDto>();
+                foreach (var item in result)
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-
-                    cmd.Parameters.AddWithValue("@Mode", "GET");
-                    cmd.Parameters.AddWithValue("@PostId", (object?)postId ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@UserId", (object?)userId ?? DBNull.Value);
-                    
-                    cmd.Parameters.Add(new SqlParameter("@OutPostId", SqlDbType.Int) { Direction = ParameterDirection.Output });
-                    cmd.Parameters.Add(new SqlParameter("@Message", SqlDbType.NVarChar, 500) { Direction = ParameterDirection.Output });
-
-                    await conn.OpenAsync();
-                    using (var reader = await cmd.ExecuteReaderAsync())
+                    posts.Add(new PostDto
                     {
-                        while (await reader.ReadAsync())
+                        PostId = item.PostId?.ToString(),
+                        Content = item.Caption,
+                        ImageUrl = item.ImageUrl,
+                        Visibility = item.Visibility,
+                        Time = item.CreatedAt != null ? TimeHelper.GetTimeAgo((DateTime)item.CreatedAt) : null,
+                        User = new UserDto
                         {
-                            var post = new PostDto
-                            {
-                                PostId = reader["PostId"]?.ToString(),
-                                Content = reader["Caption"] != DBNull.Value ? reader["Caption"].ToString() : null,
-                                ImageUrl = reader["ImageUrl"] != DBNull.Value ? reader["ImageUrl"].ToString() : null,
-                                Visibility = reader["Visibility"] != DBNull.Value ? reader["Visibility"].ToString() : null,
-                                Time = reader["CreatedAt"] != DBNull.Value ? TimeHelper.GetTimeAgo(Convert.ToDateTime(reader["CreatedAt"])) : null,
-                                User = new UserDto
-                                {
-                                    UserId = Convert.ToInt32(reader["UserId"]),
-                                    Name = HasColumn(reader, "Name") && reader["Name"] != DBNull.Value ? reader["Name"].ToString() : "Unknown",
-                                    Avatar = HasColumn(reader, "Avatar") && reader["Avatar"] != DBNull.Value ? reader["Avatar"].ToString() : null,
-                                    IsPro = HasColumn(reader, "IsPro") && reader["IsPro"] != DBNull.Value && Convert.ToBoolean(reader["IsPro"]),
-                                    Location = HasColumn(reader, "Location") && reader["Location"] != DBNull.Value ? reader["Location"].ToString() : null
-                                }
-                            };
-                            
-                            // Mocking likes/comments/shares for now if not in DB
-                            post.Likes = HasColumn(reader, "Likes") && reader["Likes"] != DBNull.Value ? Convert.ToInt32(reader["Likes"]) : 0;
-                            post.Comments = HasColumn(reader, "Comments") && reader["Comments"] != DBNull.Value ? Convert.ToInt32(reader["Comments"]) : 0;
-                            post.Shares = HasColumn(reader, "Shares") && reader["Shares"] != DBNull.Value ? Convert.ToInt32(reader["Shares"]) : 0;
-
-                            posts.Add(post);
-                        }
-                    }
+                            UserId = item.UserId,
+                            Name = item.Name ?? "Unknown",
+                            Avatar = item.Avatar,
+                            IsPro = item.IsPro ?? false,
+                            Location = item.Location
+                        },
+                        Likes = item.Likes ?? 0,
+                        Comments = item.Comments ?? 0,
+                        Shares = item.Shares ?? 0
+                    });
                 }
+                return posts;
             }
-
-            return posts;
-        }
-
-        private bool HasColumn(IDataRecord dr, string columnName)
-        {
-            for (int i = 0; i < dr.FieldCount; i++)
-            {
-                if (dr.GetName(i).Equals(columnName, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-            return false;
         }
     }
 }

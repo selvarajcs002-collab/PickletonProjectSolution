@@ -9,6 +9,7 @@ using PickleonProjectSolution.SignUp.Models.Response;
 using PickleonProjectSolution.Profile.Model;
 using PickleonProjectSolution.GetProfile;
 using Supabase;
+using PickleonProjectSolution.Constants;
 
 namespace PickleonProjectSolution.Busineesslayer
 {
@@ -40,7 +41,7 @@ namespace PickleonProjectSolution.Busineesslayer
             try
             {
                 await using var conn = new SqlConnection(_connectionString);
-                await using var cmd = new SqlCommand("sp_manage_users", conn)
+                await using var cmd = new SqlCommand(StoredProcedures.ManageUsers, conn)
                 {
                     CommandType = CommandType.StoredProcedure
                 };

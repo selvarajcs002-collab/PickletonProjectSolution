@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using PickleonProjectSolution.Profile.GetProfileModel;
 using System;
+using PickleonProjectSolution.Constants;
 using System.Data;
 
 public class AuthService
@@ -28,7 +29,7 @@ public class AuthService
 
         using (SqlConnection con = new SqlConnection(connStr))
         {
-            using (SqlCommand cmd = new SqlCommand("sp_validate_user_login", con))
+            using (SqlCommand cmd = new SqlCommand(StoredProcedures.ValidateUserLogin, con))
             {
                 cmd.CommandType = CommandType.StoredProcedure;
 

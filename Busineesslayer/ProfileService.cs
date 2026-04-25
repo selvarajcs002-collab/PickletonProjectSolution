@@ -3,6 +3,7 @@ using PickleonProjectSolution.GetProfile;
 using PickleonProjectSolution.Profile.Model;
 using Supabase;
 using System.Data;
+using PickleonProjectSolution.Constants;
 
 namespace PickleonProjectSolution.Busineesslayer
 {
@@ -33,7 +34,7 @@ namespace PickleonProjectSolution.Busineesslayer
             try
             {
                 await using var conn = new SqlConnection(_connectionString);
-                await using var cmd = new SqlCommand("sp_manage_profiles", conn)
+                await using var cmd = new SqlCommand(StoredProcedures.ManageProfiles, conn)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -157,7 +158,7 @@ namespace PickleonProjectSolution.Busineesslayer
                 // and LEFT JOINs: PlayingHistory, NotableTournaments,
                 //                 user_profile_images, user_additional_images
                 // All joins use user_id column (not sign_up_id)
-                using var cmd = new SqlCommand("sp_GetProfileByUserId", conn)
+                using var cmd = new SqlCommand(StoredProcedures.GetProfileByUserId, conn)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -175,7 +176,7 @@ namespace PickleonProjectSolution.Busineesslayer
                         profile = new GetProfileResponse
                         {
                             SignUpId = HasColumn(reader, "SignUpId") && reader["SignUpId"] != DBNull.Value
-                                ? Convert.ToInt32(reader["SignUpId"])
+                                ? ToNullableInt(reader["SignUpId"]) ?? 0
                                 : 0,
 
                             Email_ID = HasColumn(reader, "email_ID")
@@ -183,7 +184,7 @@ namespace PickleonProjectSolution.Busineesslayer
                                 : null,
 
                             User_id = HasColumn(reader, "User_id") && reader["User_id"] != DBNull.Value
-                                ? (int?)Convert.ToInt32(reader["User_id"])
+                                ? ToNullableInt(reader["User_id"])
                                 : null,
 
                             UserName = HasColumn(reader, "userName")
@@ -191,7 +192,7 @@ namespace PickleonProjectSolution.Busineesslayer
                                 : null,
 
                             Age = HasColumn(reader, "Age") && reader["Age"] != DBNull.Value
-                                ? (int?)Convert.ToInt32(reader["Age"])
+                                ? ToNullableInt(reader["Age"])
                                 : null,
 
                             Gender = HasColumn(reader, "Gender")
@@ -259,7 +260,7 @@ namespace PickleonProjectSolution.Busineesslayer
                                 : null,
 
                             Year = HasColumn(reader, "Year") && reader["Year"] != DBNull.Value
-                                ? (int?)Convert.ToInt32(reader["Year"])
+                                ? ToNullableInt(reader["Year"])
                                 : null,
 
                             Result = HasColumn(reader, "Result")
@@ -310,7 +311,7 @@ namespace PickleonProjectSolution.Busineesslayer
             try
             {
                 await using var conn = new SqlConnection(_connectionString);
-                await using var cmd = new SqlCommand("sp_save_user_profile", conn)
+                await using var cmd = new SqlCommand(StoredProcedures.SaveUserProfile, conn)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
@@ -403,6 +404,21 @@ namespace PickleonProjectSolution.Busineesslayer
                     return true;
             }
             return false;
+        }
+
+        private static int? ToNullableInt(object? value)
+        {
+            if (value == null || value == DBNull.Value)
+                return null;
+
+            if (value is int intValue)
+                return intValue;
+
+            var raw = value.ToString();
+            if (string.IsNullOrWhiteSpace(raw))
+                return null;
+
+            return int.TryParse(raw, out var parsed) ? parsed : null;
         }
         #endregion
     }

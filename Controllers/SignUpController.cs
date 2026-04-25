@@ -48,9 +48,7 @@ namespace PickleonProjectSolution.Controllers
                 return BadRequest(new { error = "Email_Id and Password are required." });
 
             var created = await _userService.CreateUserAsync(request);
-
-            // Return 201 with Location header pointing to a conventional GET
-            return CreatedAtAction(nameof(GetById), new { id = created.User_Id }, created);
+            return Ok(created);
         }
 
         /// <summary>

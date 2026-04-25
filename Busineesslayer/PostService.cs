@@ -1,11 +1,5 @@
-using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
 using PickleonProjectSolution.Post.Models;
 using PickleonProjectSolution.Post.Repository;
-using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Threading.Tasks;
 
 namespace PickleonProjectSolution.Busineesslayer
 {
@@ -18,91 +12,75 @@ namespace PickleonProjectSolution.Busineesslayer
             _postRepository = postRepository;
         }
 
-        public async Task<ApiResponse<PostResponse>> CreatePostAsync(PostCreateRequest request)
+        public async Task<PostStandardResponse> CreatePostAsync(StandardPostCreateRequest request)
         {
             try
             {
-                var internalRequest = new PostRequest
+                if (string.IsNullOrEmpty(request.MediaUrl))
                 {
-                    UserId = request.UserId,
-                    Caption = request.Caption?.Trim(),
-                    ImageUrl = request.ImageUrl?.Trim(),
-                    Visibility = request.Visibility?.Trim() ?? "Public"
-                };
+                    return new PostStandardResponse { Success = false, Message = "Photo or Video is required for a standard post" };
+                }
 
-                var (postId, message) = await _postRepository.ManagePostAsync(internalRequest, "INSERT");
+                var (postId, message) = await _postRepository.CreatePostAsync(request);
                 
                 if (postId.HasValue)
-                    return ApiResponse<PostResponse>.Success(message, new PostResponse { PostId = postId, Message = message });
-                
-                return ApiResponse<PostResponse>.Failure(message);
-            }
-            catch (Exception ex)
-            {
-                return ApiResponse<PostResponse>.Failure($"An error occurred: {ex.Message}");
-            }
-        }
-
-        public async Task<ApiResponse<PostResponse>> UpdatePostAsync(PostUpdateRequest request)
-        {
-            try
-            {
-                var internalRequest = new PostRequest
                 {
-                    PostId = request.PostId,
-                    UserId = request.UserId,
-                    Caption = request.Caption?.Trim(),
-                    ImageUrl = request.ImageUrl?.Trim(),
-                    Visibility = request.Visibility?.Trim()
-                };
-
-                var (postId, message) = await _postRepository.ManagePostAsync(internalRequest, "UPDATE");
-
-                if (postId.HasValue)
-                    return ApiResponse<PostResponse>.Success(message, new PostResponse { PostId = postId, Message = message });
-
-                return ApiResponse<PostResponse>.Failure(message);
-            }
-            catch (Exception ex)
-            {
-                return ApiResponse<PostResponse>.Failure($"An error occurred: {ex.Message}");
-            }
-        }
-
-        public async Task<ApiResponse<PostResponse>> DeletePostAsync(int postId, int userId)
-        {
-            try
-            {
-                var internalRequest = new PostRequest { PostId = postId, UserId = userId };
-                var (returnedId, message) = await _postRepository.ManagePostAsync(internalRequest, "DELETE");
-
-                if (returnedId.HasValue)
-                    return ApiResponse<PostResponse>.Success(message, new PostResponse { PostId = returnedId, Message = message });
-
-                return ApiResponse<PostResponse>.Failure(message);
-            }
-            catch (Exception ex)
-            {
-                return ApiResponse<PostResponse>.Failure($"An error occurred: {ex.Message}");
-            }
-        }
-
-        public async Task<ApiResponse<List<PostDto>>> GetPostsAsync(int? postId, int? userId)
-        {
-            try
-            {
-                var posts = await _postRepository.GetPostsAsync(postId, userId);
-                
-                if (posts != null && posts.Count > 0)
-                {
-                    return ApiResponse<List<PostDto>>.Success("Posts fetched successfully", posts);
+                    return new PostStandardResponse { Success = true, Message = "Post created successfully", Data = new { PostId = postId } };
                 }
                 
-                return ApiResponse<List<PostDto>>.Failure("No posts found", posts);
+                return new PostStandardResponse { Success = false, Message = message ?? "Failed to create post" };
             }
             catch (Exception ex)
             {
-                return ApiResponse<List<PostDto>>.Failure($"An error occurred: {ex.Message}");
+                return new PostStandardResponse { Success = false, Message = $"Error: {ex.Message}" };
+            }
+        }
+
+        public async Task<PostStandardResponse> CreateQuestionAsync(QuestionCreateRequest request)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(request.Question))
+                {
+                    return new PostStandardResponse { Success = false, Message = "Question text is required" };
+                }
+
+                var (postId, message) = await _postRepository.CreateQuestionAsync(request);
+
+                if (postId.HasValue)
+                {
+                    return new PostStandardResponse { Success = true, Message = "Question posted successfully", Data = new { PostId = postId } };
+                }
+
+                return new PostStandardResponse { Success = false, Message = message ?? "Failed to post question" };
+            }
+            catch (Exception ex)
+            {
+                return new PostStandardResponse { Success = false, Message = $"Error: {ex.Message}" };
+            }
+        }
+
+        public async Task<PostStandardResponse> CreateAppreciationAsync(AppreciationCreateRequest request)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(request.RecipientProfile) || string.IsNullOrEmpty(request.Message))
+                {
+                    return new PostStandardResponse { Success = false, Message = "Profile handle and message are both required" };
+                }
+
+                var (postId, message) = await _postRepository.CreateAppreciationAsync(request);
+
+                if (postId.HasValue)
+                {
+                    return new PostStandardResponse { Success = true, Message = "Appreciation shared successfully", Data = new { PostId = postId } };
+                }
+
+                return new PostStandardResponse { Success = false, Message = message ?? "Failed to share appreciation" };
+            }
+            catch (Exception ex)
+            {
+                return new PostStandardResponse { Success = false, Message = $"Error: {ex.Message}" };
             }
         }
     }

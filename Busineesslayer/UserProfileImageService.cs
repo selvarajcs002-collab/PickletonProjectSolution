@@ -1,6 +1,7 @@
-﻿using Supabase;
+using Supabase;
 using System.Data;
 using System.Data.SqlClient;
+using PickleonProjectSolution.Constants;
 
 namespace PickleonProjectSolution.Busineesslayer
 {
@@ -52,7 +53,7 @@ namespace PickleonProjectSolution.Busineesslayer
         private async Task<object> SaveUrlsToDatabase(long userId, string profileUrl, string backgroundUrl)
         {
             using SqlConnection con = new SqlConnection(_connectionString);
-            using SqlCommand cmd = new SqlCommand("sp_InsertUserImages", con);
+            using SqlCommand cmd = new SqlCommand(StoredProcedures.InsertUserImages, con);
 
             cmd.CommandType = CommandType.StoredProcedure;
 
@@ -113,7 +114,7 @@ namespace PickleonProjectSolution.Busineesslayer
             }
 
             using SqlConnection con = new SqlConnection(_connectionString);
-            using SqlCommand cmd = new SqlCommand("sp_insert_user_additional_image", con);
+            using SqlCommand cmd = new SqlCommand(StoredProcedures.InsertUserAdditionalImage, con);
 
             cmd.CommandType = CommandType.StoredProcedure;
 
