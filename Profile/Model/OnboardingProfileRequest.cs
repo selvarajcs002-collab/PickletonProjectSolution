@@ -7,43 +7,53 @@ namespace PickleonProjectSolution.Profile.Model
         [JsonPropertyName("UserId")]
         public int UserId { get; set; }
 
-        // Step 1
-        [JsonPropertyName("FullName")]
+        // ── Personal Info ────────────────────────────────────────────────────
+
+        /// <summary>Maps payload key "fullName" → SP @FullName</summary>
+        [JsonPropertyName("fullName")]
         public string? FullName { get; set; }
 
-        [JsonPropertyName("PlayingLevel")]
-        public string? PlayingLevel { get; set; }
+        /// <summary>Maps payload key "yearBorn" → SP @YearBorn (stored as string)</summary>
+        [JsonPropertyName("yearBorn")]
+        public string? Age { get; set; }
 
-        [JsonPropertyName("PlayingSinceMonth")]
-        public string? PlayingSinceMonth { get; set; }
-
-        [JsonPropertyName("PlayingSinceYear")]
-        public string? PlayingSinceYear { get; set; }
-
-        [JsonPropertyName("PowerHand")]
-        public string? PowerHand { get; set; }
-
-        [JsonPropertyName("BackHand")]
-        public string? BackHand { get; set; }
-
-        // Step 2
-        [JsonPropertyName("YearBorn")]
-        public string? YearBorn { get; set; }
-
-        [JsonPropertyName("Gender")]
+        [JsonPropertyName("gender")]
         public string? Gender { get; set; }
 
-        [JsonPropertyName("Location")]
+        [JsonPropertyName("location")]
         public string? Location { get; set; }
 
-        [JsonPropertyName("DuprLink")]
+        // ── Playing Info ─────────────────────────────────────────────────────
+
+        [JsonPropertyName("playingLevel")]
+        public string? PlayingLevel { get; set; }
+
+        /// <summary>Maps payload key "sinceMonth" → SP @PlayingSinceMonth</summary>
+        [JsonPropertyName("sinceMonth")]
+        public string? PlayingSinceMonth { get; set; }
+
+        [JsonPropertyName("sinceYear")]
+        public string? PlayingSinceYear { get; set; }
+
+        [JsonPropertyName("powerHand")]
+        public string? PowerHand { get; set; }
+
+        [JsonPropertyName("backHand")]
+        public string? BackHand { get; set; }
+
+        [JsonPropertyName("duprLink")]
         public string? DuprLink { get; set; }
 
-        // Step 3
-        [JsonPropertyName("CoverImageUrl")]
+        /// <summary>Maps payload key "Often_seen_playing" → SP @PlayingImageUrl area / FavoriteCourts</summary>
+        [JsonPropertyName("Often_seen_playing")]
+        public string? OftenSeenPlaying { get; set; }
+
+        // ── Images ───────────────────────────────────────────────────────────
+
+        [JsonPropertyName("coverImageUrl")]
         public string? CoverImageUrl { get; set; }
 
-        [JsonPropertyName("ProfileImageUrl")]
+        [JsonPropertyName("profileImageUrl")]
         public string? ProfileImageUrl { get; set; }
 
         [JsonPropertyName("PlayingImageUrl")]
@@ -58,28 +68,31 @@ namespace PickleonProjectSolution.Profile.Model
         [JsonPropertyName("ExtraImageUrl")]
         public string? ExtraImageUrl { get; set; }
 
-        // Step 4
-        [JsonPropertyName("About")]
+        // ── About & Skills ───────────────────────────────────────────────────
+
+        [JsonPropertyName("about")]
         public string? About { get; set; }
 
-        [JsonPropertyName("Skills")]
+        [JsonPropertyName("playingSkills")]
         public string? Skills { get; set; }
 
-        [JsonPropertyName("Equipment")]
+        [JsonPropertyName("equipment")]
         public string? Equipment { get; set; }
 
-        // Step 5
-        [JsonPropertyName("CoachName")]
+        // ── Club / Coaching ──────────────────────────────────────────────────
+
+        [JsonPropertyName("coachName")]
         public string? CoachName { get; set; }
 
-        [JsonPropertyName("TrainingLocation")]
+        [JsonPropertyName("trainingClub")]
         public string? TrainingLocation { get; set; }
 
-        [JsonPropertyName("ClubName")]
+        [JsonPropertyName("clubName")]
         public string? ClubName { get; set; }
 
-        // Tournament Details
-        [JsonPropertyName("TournamentName")]
+        // ── Tournament Details ───────────────────────────────────────────────
+
+        [JsonPropertyName("Tournament_name")]
         public string? TournamentName { get; set; }
 
         [JsonPropertyName("Category")]

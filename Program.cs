@@ -48,6 +48,7 @@ builder.Services.AddSwaggerGen(options =>
 
 // Dependency Injection
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<UserProfileImageService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IPostRepository, PostRepository>();

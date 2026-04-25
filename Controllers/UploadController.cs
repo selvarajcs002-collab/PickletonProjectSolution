@@ -14,11 +14,13 @@ namespace PickleonProjectSolution.Controllers
     public class UploadController : ControllerBase
     {
         private readonly IUploadService _uploadService;
+        private readonly UserProfileImageService _userProfileImageService;
         private readonly ILogger<UploadController> _logger;
 
-        public UploadController(IUploadService uploadService, ILogger<UploadController> logger)
+        public UploadController(IUploadService uploadService, ILogger<UploadController> logger, UserProfileImageService userProfileImageService)
         {
             _uploadService = uploadService;
+            _userProfileImageService = userProfileImageService;
             _logger = logger;
         }
 
@@ -100,6 +102,33 @@ namespace PickleonProjectSolution.Controllers
                 _logger.LogError(ex, "Error in UploadController.UploadMultiple for UserId: {UserId}", userId);
                 return StatusCode(500, new MultipleUploadResponse { Status = 0, Message = "An internal server error occurred." });
             }
+        }
+
+
+        [HttpPost("upload-images")]
+        public async Task<IActionResult> UploadImages(
+                                                      long userId,
+                                                      IFormFile profileImage,
+                                                      IFormFile backgroundImage)
+        {
+            var result = await _userProfileImageService
+                .UploadImages(userId, profileImage, backgroundImage);
+
+            return Ok(result);
+        }
+
+        [HttpPost("upload-additional-images")]
+        public async Task<IActionResult> UploadAdditionalImages(
+                                                                long userId,
+                                                                List<IFormFile> files)
+        {
+            if (files == null || files.Count == 0)
+                return BadRequest("No files uploaded");
+
+            var result = await _userProfileImageService
+                .UploadAdditionalImages(userId, files);
+
+            return Ok(result);
         }
     }
 }
