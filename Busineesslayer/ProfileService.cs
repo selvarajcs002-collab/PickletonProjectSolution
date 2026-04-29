@@ -3,6 +3,7 @@ using PickleonProjectSolution.GetProfile;
 using PickleonProjectSolution.Profile.Model;
 using Supabase;
 using System.Data;
+using System.Text.Json;
 using PickleonProjectSolution.Constants;
 
 namespace PickleonProjectSolution.Busineesslayer
@@ -251,20 +252,10 @@ namespace PickleonProjectSolution.Busineesslayer
                                 ? reader["Equipment"]?.ToString()
                                 : null,
 
-                            Tournament_name = HasColumn(reader, "Tournament_name")
-                                ? reader["Tournament_name"]?.ToString()
-                                : null,
-
-                            Category = HasColumn(reader, "Category")
-                                ? reader["Category"]?.ToString()
-                                : null,
-
-                            Year = HasColumn(reader, "Year") && reader["Year"] != DBNull.Value
-                                ? ToNullableInt(reader["Year"])
-                                : null,
-
-                            Result = HasColumn(reader, "Result")
-                                ? reader["Result"]?.ToString()
+                            // NotableTournaments — JSON string built by SP subquery (FOR JSON PATH)
+                            // The UI's about-player.tsx reads: JSON.parse(profile.Tournaments)
+                            Tournaments = HasColumn(reader, "Tournaments") && reader["Tournaments"] != DBNull.Value
+                                ? reader["Tournaments"].ToString()
                                 : null,
 
                             ProfileImageUrl = HasColumn(reader, "ProfileImageURL") && reader["ProfileImageURL"] != DBNull.Value
@@ -368,12 +359,15 @@ namespace PickleonProjectSolution.Busineesslayer
                 // Payload: "Training_location" → model: TrainingLocation → SP: @TrainingLocation
                 cmd.Parameters.Add(new SqlParameter("@TrainingLocation", SqlDbType.NVarChar, 255) { Value = (object?)request.TrainingLocation ?? DBNull.Value });
 
-                // ── Tournament ────────────────────────────────────────────────────────────
-                // Payload: "Tournament_name" → model: TournamentName → SP: @TournamentName
-                cmd.Parameters.Add(new SqlParameter("@TournamentName", SqlDbType.NVarChar, 255) { Value = (object?)request.TournamentName ?? DBNull.Value });
-                cmd.Parameters.Add(new SqlParameter("@Category", SqlDbType.NVarChar, 100) { Value = (object?)request.Category ?? DBNull.Value });
-                cmd.Parameters.Add(new SqlParameter("@Year", SqlDbType.NVarChar, 50) { Value = (object?)request.Year ?? DBNull.Value });
-                cmd.Parameters.Add(new SqlParameter("@Result", SqlDbType.NVarChar, 100) { Value = (object?)request.Result ?? DBNull.Value });
+                // ── Tournaments (multiple rows → NotableTournaments table) ──────────────
+                // UI sends Tournaments as JSON.stringify(...) → arrives as a plain string.
+                // Pass directly to @TournamentsJson — SP uses OPENJSON to parse it.
+                cmd.Parameters.Add(new SqlParameter("@TournamentsJson", SqlDbType.NVarChar, -1)
+                {
+                    Value = !string.IsNullOrWhiteSpace(request.Tournaments)
+                        ? (object)request.Tournaments
+                        : DBNull.Value
+                });
 
                 await conn.OpenAsync().ConfigureAwait(false);
 

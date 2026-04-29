@@ -2,9 +2,25 @@ using System.Text.Json.Serialization;
 
 namespace PickleonProjectSolution.Profile.Model
 {
+    // ── Tournament entry (matches UI TournamentEntry type) ───────────────────────
+    public class TournamentItem
+    {
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
+
+        [JsonPropertyName("category")]
+        public string? Category { get; set; }
+
+        [JsonPropertyName("year")]
+        public string? Year { get; set; }
+
+        [JsonPropertyName("result")]
+        public string? Result { get; set; }
+    }
+
     public class OnboardingProfileRequest
     {
-        [JsonPropertyName("UserId")]
+        [JsonPropertyName("userId")]
         public int UserId { get; set; }
 
         // ── Personal Info ────────────────────────────────────────────────────
@@ -44,7 +60,6 @@ namespace PickleonProjectSolution.Profile.Model
         [JsonPropertyName("duprLink")]
         public string? DuprLink { get; set; }
 
-        /// <summary>Maps payload key "Often_seen_playing" → SP @PlayingImageUrl area / FavoriteCourts</summary>
         [JsonPropertyName("Often_seen_playing")]
         public string? OftenSeenPlaying { get; set; }
 
@@ -90,18 +105,11 @@ namespace PickleonProjectSolution.Profile.Model
         [JsonPropertyName("clubName")]
         public string? ClubName { get; set; }
 
-        // ── Tournament Details ───────────────────────────────────────────────
-
-        [JsonPropertyName("Tournament_name")]
-        public string? TournamentName { get; set; }
-
-        [JsonPropertyName("Category")]
-        public string? Category { get; set; }
-
-        [JsonPropertyName("Year")]
-        public string? Year { get; set; }
-
-        [JsonPropertyName("Result")]
-        public string? Result { get; set; }
+        // ── Tournaments (JSON string from UI) ─────────────────────────────────
+        // UI sends: Tournaments: JSON.stringify([{name, category, year, result}, ...])
+        // This arrives as a plain JSON string value — NOT an inline array.
+        // The service passes it directly to @TournamentsJson in the SP.
+        [JsonPropertyName("Tournaments")]
+        public string? Tournaments { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -73,21 +73,10 @@ namespace PickleonProjectSolution.GetProfile
         [JsonPropertyName("PlayingHistoryCreatedAt")]
         public DateTime? PlayingHistoryCreatedAt { get; set; }
 
-        // NotableTournaments
-        [JsonPropertyName("Tournament_name")]
-        public string? Tournament_name { get; set; }
-
-        [JsonPropertyName("Category")]
-        public string? Category { get; set; }
-
-        [JsonPropertyName("Year")]
-        public int? Year { get; set; }
-
-        [JsonPropertyName("Result")]
-        public string? Result { get; set; }
-
-        [JsonPropertyName("TournamentCreatedAt")]
-        public DateTime? TournamentCreatedAt { get; set; }
+        // NotableTournaments — returned as a JSON string from SP (FOR JSON PATH)
+        // UI reads: JSON.parse(profile.Tournaments) → array of {name, category, year, result}
+        [JsonPropertyName("Tournaments")]
+        public string? Tournaments { get; set; }
 
         [JsonPropertyName("ProfileImageURL")]
         public string? ProfileImageUrl { get; set; }
