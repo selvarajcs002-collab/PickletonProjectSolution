@@ -252,6 +252,31 @@ namespace PickleonProjectSolution.Busineesslayer
                                 ? reader["Equipment"]?.ToString()
                                 : null,
 
+                            // ── New Coach Fields ──
+                            CoachingSince = HasColumn(reader, "Coaching_since")
+                                ? reader["Coaching_since"]?.ToString()
+                                : null,
+
+                            OpenTo = HasColumn(reader, "Open_to")
+                                ? reader["Open_to"]?.ToString()
+                                : null,
+
+                            CoachingTrainingLevel = HasColumn(reader, "Coaching_training_level")
+                                ? reader["Coaching_training_level"]?.ToString()
+                                : null,
+
+                            CoachingLocation = HasColumn(reader, "Coaching_location")
+                                ? reader["Coaching_location"]?.ToString()
+                                : null,
+
+                            CoachingSpecialisation = HasColumn(reader, "Coaching_specialisation")
+                                ? reader["Coaching_specialisation"]?.ToString()
+                                : null,
+
+                            Certification = HasColumn(reader, "Certification")
+                                ? reader["Certification"]?.ToString()
+                                : null,
+
                             // NotableTournaments — JSON string built by SP subquery (FOR JSON PATH)
                             // The UI's about-player.tsx reads: JSON.parse(profile.Tournaments)
                             Tournaments = HasColumn(reader, "Tournaments") && reader["Tournaments"] != DBNull.Value
@@ -358,6 +383,14 @@ namespace PickleonProjectSolution.Busineesslayer
 
                 // Payload: "Training_location" → model: TrainingLocation → SP: @TrainingLocation
                 cmd.Parameters.Add(new SqlParameter("@TrainingLocation", SqlDbType.NVarChar, 255) { Value = (object?)request.TrainingLocation ?? DBNull.Value });
+
+                // ── New Coach Fields ──
+                cmd.Parameters.Add(new SqlParameter("@CoachingSince", SqlDbType.NVarChar, 50) { Value = (object?)request.CoachingSince ?? DBNull.Value });
+                cmd.Parameters.Add(new SqlParameter("@OpenTo", SqlDbType.NVarChar, 100) { Value = (object?)request.OpenTo ?? DBNull.Value });
+                cmd.Parameters.Add(new SqlParameter("@CoachingTrainingLevel", SqlDbType.NVarChar, 255) { Value = (object?)request.CoachingTrainingLevel ?? DBNull.Value });
+                cmd.Parameters.Add(new SqlParameter("@CoachingLocation", SqlDbType.NVarChar, 255) { Value = (object?)request.CoachingLocation ?? DBNull.Value });
+                cmd.Parameters.Add(new SqlParameter("@CoachingSpecialisation", SqlDbType.NVarChar, -1) { Value = (object?)request.CoachingSpecialisation ?? DBNull.Value });
+                cmd.Parameters.Add(new SqlParameter("@Certification", SqlDbType.NVarChar, 100) { Value = (object?)request.Certification ?? DBNull.Value });
 
                 // ── Tournaments (multiple rows → NotableTournaments table) ──────────────
                 // UI sends Tournaments as JSON.stringify(...) → arrives as a plain string.

@@ -70,6 +70,25 @@ namespace PickleonProjectSolution.GetProfile
         [JsonPropertyName("Equipment")]
         public string? Equipment { get; set; }
 
+        // ── New Coach Fields ──
+        [JsonPropertyName("coachingSince")]
+        public string? CoachingSince { get; set; }
+
+        [JsonPropertyName("openTo")]
+        public string? OpenTo { get; set; }
+
+        [JsonPropertyName("coachingTrainingLevel")]
+        public string? CoachingTrainingLevel { get; set; }
+
+        [JsonPropertyName("coachingLocation")]
+        public string? CoachingLocation { get; set; }
+
+        [JsonPropertyName("coachingSpecialisation")]
+        public string? CoachingSpecialisation { get; set; }
+
+        [JsonPropertyName("certification")]
+        public string? Certification { get; set; }
+
         [JsonPropertyName("PlayingHistoryCreatedAt")]
         public DateTime? PlayingHistoryCreatedAt { get; set; }
 

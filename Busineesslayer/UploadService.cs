@@ -6,25 +6,22 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Hosting;
 
 namespace PickleonProjectSolution.Busineesslayer
 {
     public class UploadService : IUploadService
     {
-        private readonly string _supabaseUrl;
-        private readonly string _serviceRoleKey;
-        private readonly HttpClient _httpClient;
+        private readonly string _baseUrl;
         private readonly ILogger<UploadService> _logger;
+        private readonly IWebHostEnvironment _environment;
 
-        public UploadService(IConfiguration configuration, HttpClient httpClient, ILogger<UploadService> logger)
+        public UploadService(IConfiguration configuration, ILogger<UploadService> logger, IWebHostEnvironment environment)
         {
-            _supabaseUrl = configuration["Supabase:Url"] ?? throw new ArgumentNullException("Supabase:Url not configured");
-            _serviceRoleKey = configuration["Supabase:Key"] ?? throw new ArgumentNullException("Supabase:Key not configured");
-            _httpClient = httpClient;
+            _baseUrl = configuration["App:BaseUrl"]?.TrimEnd('/') ?? "http://localhost:7296";
             _logger = logger;
+            _environment = environment;
         }
 
         public async Task<SingleUploadResponse> UploadSingleAsync(IFormFile file, string fileType, int userId)
@@ -34,34 +31,39 @@ namespace PickleonProjectSolution.Busineesslayer
                 return new SingleUploadResponse { Status = 0, Message = "File is empty" };
             }
 
-            string bucket = fileType.ToLower() switch
-            {
-                "profile" => "Profile_Image_Bucket",
-                "cover" => "Background_image_Bucket",
-                _ => throw new ArgumentException("Invalid fileType. Use 'profile' or 'cover'.")
-            };
-
             try
             {
-                // Structured naming: {userId}/{fileType}/{uniqueFileName}
                 var extension = Path.GetExtension(file.FileName);
                 var uniqueFileName = $"{Guid.NewGuid()}{extension}";
-                var filePath = $"{userId}/{fileType.ToLower()}/{uniqueFileName}";
+                
+                // Path on server: wwwroot/uploads/{fileType}/{uniqueFileName}
+                var relativePath = Path.Combine("uploads", fileType.ToLower(), uniqueFileName);
+                var absolutePath = Path.Combine(_environment.ContentRootPath, "wwwroot", relativePath);
 
-                var url = await UploadToSupabaseAsync(file, bucket, filePath);
+                // Ensure directory exists
+                var directory = Path.GetDirectoryName(absolutePath);
+                if (!Directory.Exists(directory)) Directory.CreateDirectory(directory);
+
+                using (var stream = new FileStream(absolutePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(stream);
+                }
+
+                // Return full URL: http://ip:port/uploads/filetype/filename.jpg
+                var url = $"{_baseUrl}/{relativePath.Replace("\\", "/")}";
 
                 return new SingleUploadResponse
                 {
                     Status = 1,
-                    Message = "Uploaded",
+                    Message = "Uploaded successfully to server",
                     FileType = fileType,
                     Url = url
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in UploadSingleAsync for UserId: {UserId}", userId);
-                return new SingleUploadResponse { Status = 0, Message = $"Upload failed: {ex.Message}" };
+                _logger.LogError(ex, "Error in local UploadSingleAsync for UserId: {UserId}", userId);
+                return new SingleUploadResponse { Status = 0, Message = $"Local upload failed: {ex.Message}" };
             }
         }
 
@@ -72,73 +74,37 @@ namespace PickleonProjectSolution.Busineesslayer
                 return new MultipleUploadResponse { Status = 0, Message = "No files provided" };
             }
 
-            string bucket = mediaType.ToLower() switch
-            {
-                "profile_add" => "Profile_Add_Bucket",
-                _ => throw new ArgumentException("Invalid mediaType. Use 'profile_add'.")
-            };
-
             var mediaGroupId = Guid.NewGuid();
-            var uploadTasks = files.Select(file => UploadAndMapFileInfoAsync(file, bucket, userId, mediaGroupId)).ToList();
+            var uploadedFiles = new List<UploadedFileInfo>();
 
             try
             {
-                // Parallel upload orchestration
-                var uploadedFiles = await Task.WhenAll(uploadTasks);
+                foreach (var file in files)
+                {
+                    var result = await UploadSingleAsync(file, mediaType, userId);
+                    if (result.Status == 1)
+                    {
+                        uploadedFiles.Add(new UploadedFileInfo
+                        {
+                            Type = file.ContentType.StartsWith("video", StringComparison.OrdinalIgnoreCase) ? "video" : "image",
+                            Url = result.Url
+                        });
+                    }
+                }
 
                 return new MultipleUploadResponse
                 {
                     Status = 1,
-                    Message = "Uploaded",
+                    Message = "Uploaded successfully to server",
                     MediaGroupId = mediaGroupId,
-                    Files = uploadedFiles.ToList()
+                    Files = uploadedFiles
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in UploadMultipleAsync for UserId: {UserId}", userId);
-                return new MultipleUploadResponse { Status = 0, Message = $"At least one upload failed: {ex.Message}" };
+                _logger.LogError(ex, "Error in local UploadMultipleAsync for UserId: {UserId}", userId);
+                return new MultipleUploadResponse { Status = 0, Message = $"Local upload failed: {ex.Message}" };
             }
-        }
-
-        private async Task<string> UploadToSupabaseAsync(IFormFile file, string bucket, string filePath)
-        {
-            var uploadUrl = $"{_supabaseUrl.TrimEnd('/')}/storage/v1/object/{bucket}/{filePath}";
-
-            using var request = new HttpRequestMessage(HttpMethod.Post, uploadUrl);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _serviceRoleKey);
-            request.Headers.Add("apikey", _serviceRoleKey);
-            
-            using var stream = file.OpenReadStream();
-            var content = new StreamContent(stream);
-            content.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
-            request.Content = content;
-
-            var response = await _httpClient.SendAsync(request);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                throw new Exception($"Supabase API error: {response.StatusCode} - {errorContent}");
-            }
-
-            return $"{_supabaseUrl.TrimEnd('/')}/storage/v1/object/public/{bucket}/{filePath}";
-        }
-
-        private async Task<UploadedFileInfo> UploadAndMapFileInfoAsync(IFormFile file, string bucket, int userId, Guid mediaGroupId)
-        {
-            // Structured naming: {userId}/{mediaGroupId}/{uniqueFileName}
-            var extension = Path.GetExtension(file.FileName);
-            var uniqueFileName = $"{Guid.NewGuid()}{extension}";
-            var filePath = $"{userId}/{mediaGroupId}/{uniqueFileName}";
-
-            var url = await UploadToSupabaseAsync(file, bucket, filePath);
-
-            return new UploadedFileInfo
-            {
-                Type = file.ContentType.StartsWith("video", StringComparison.OrdinalIgnoreCase) ? "video" : "image",
-                Url = url
-            };
         }
     }
 }

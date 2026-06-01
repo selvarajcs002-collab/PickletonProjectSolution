@@ -105,6 +105,25 @@ namespace PickleonProjectSolution.Profile.Model
         [JsonPropertyName("clubName")]
         public string? ClubName { get; set; }
 
+        // ── New Coach Record Fields ──────────────────────────────────────────
+        [JsonPropertyName("coachingSince")]
+        public string? CoachingSince { get; set; }
+
+        [JsonPropertyName("openTo")]
+        public string? OpenTo { get; set; }
+
+        [JsonPropertyName("coachingTrainingLevel")]
+        public string? CoachingTrainingLevel { get; set; }
+
+        [JsonPropertyName("coachingLocation")]
+        public string? CoachingLocation { get; set; }
+
+        [JsonPropertyName("coachingSpecialisation")]
+        public string? CoachingSpecialisation { get; set; }
+
+        [JsonPropertyName("certification")]
+        public string? Certification { get; set; }
+
         // ── Tournaments (JSON string from UI) ─────────────────────────────────
         // UI sends: Tournaments: JSON.stringify([{name, category, year, result}, ...])
         // This arrives as a plain JSON string value — NOT an inline array.
